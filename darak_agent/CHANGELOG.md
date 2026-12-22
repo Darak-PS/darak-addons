@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.61
+Darak can now tell how a support visit ended when it began without a question, so its record of each visit is complete.
+
+The support page is now the Darak page in the sidebar. It speaks Arabic or English, whichever you use in Home Assistant. You choose there whether Darak may enter, must ask, or is kept out, and it works at once. It also lists recent visits. Only administrators of the home can open it.
+
+An account that Darak made for you can refuse or end a visit on that page, but can't let Darak in.
+
+When a visit ends, pages that the technician left open lose their rights at once. Before this, with Home Assistant 2026.10 and older, such a page could keep them until it was closed. A technician login that a restored backup brings back is now removed too. The same holds for a household account that is removed through Darak: its open pages lose their rights at once.
+
+Darak can now restore a backup that holds add-ons. Before this, Home Assistant refused it and nothing was restored.
+
+The Darak page shows until when your Darak subscription runs, once Darak has recorded it.
+
+## 0.1.60
+A hub that is given the bundle of another home now joins as that home at once. Before this it could keep its old place on the network, and lose it when the old home was removed.
+
+## 0.1.59
+The voice check reports only the speech recognition providers Darak still uses: Google and Shihab.
+
+## 0.1.58
+The voice check now reports whether Shihab speech recognition is available, so Darak can switch a home to Shihab.
+
 ## 0.1.57
 Remote access now works on newly set up homes: the add-on trusts the address range Home Assistant actually sees its connections from. Before this, a new home answered every remote request with "400 Bad Request".
 

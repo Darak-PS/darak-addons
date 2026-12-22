@@ -23,7 +23,7 @@ JSON_PATHS = frozenset({
     "/core/stats", "/supervisor/stats", "/resolution/info", "/addons", "/backups",
     "/core/api/config", "/core/api/states", "/addons/self/info",
 })
-POST_JSON_PATHS = frozenset({"/core/check", "/core/restart", "/host/reboot", "/core/update",
+POST_JSON_PATHS = frozenset({"/addons/self/options", "/core/check", "/core/restart", "/host/reboot", "/core/update",
                              "/supervisor/update", "/os/update"})
 POST_JSON_PATTERNS = (re.compile(r"/backups/new/partial"),
                       re.compile(r"/addons/[a-z0-9_]{1,64}/update"),
@@ -36,6 +36,8 @@ BACKUP_SLUG_RE = re.compile(r"[0-9a-f]{8}")
 DELETE_PATHS = re.compile(r"/backups/[0-9a-f]{8}")
 # A configuration check validates every integration; slow boards need longer.
 CORE_CHECK_TIMEOUT_SECONDS = 120
+# A slow Supervisor begins a backup or restore anyway, so whoever asked should hear so. They wait a minute.
+BACKUP_START_TIMEOUT_SECONDS = 50
 # Supervisor answers an update call only once the update has finished.
 UPDATE_TIMEOUT_SECONDS = 30 * 60
 LOG_PATHS = {"core": "/core/logs", "supervisor": "/supervisor/logs", "host": "/host/logs"}
@@ -61,6 +63,8 @@ class BackupResponse:
 def _post_timeout(path):
     if path.endswith("/update"):
         return UPDATE_TIMEOUT_SECONDS
+    if path.startswith("/backups/"):
+        return BACKUP_START_TIMEOUT_SECONDS
     return CORE_CHECK_TIMEOUT_SECONDS if path == "/core/check" else TIMEOUT_SECONDS
 
 

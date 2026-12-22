@@ -1,5 +1,5 @@
 name: Darak Agent
-version: "0.1.57"
+version: "0.1.61"
 slug: darak_agent
 description: Secure remote management by Darak
 url: https://darak.ps
@@ -13,8 +13,10 @@ hassio_role: manager
 homeassistant_api: true
 ingress: true
 ingress_port: 8098
-panel_icon: mdi:account-wrench
-panel_title: Darak support
+panel_icon: mdi:home-account
+panel_title: Darak
+# Only administrators get it in their sidebar; the page itself checks too.
+panel_admin: true
 map:
   - type: homeassistant_config
     read_only: false

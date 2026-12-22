@@ -30,6 +30,7 @@ from .tech_sessions import ssh_open, ssh_close, _expiry
 from .consent import (disable_with_consent, gated_ssh_open, gated_tech_user_enable,
                       session_start, session_status, session_mode)
 from .ha_http import http_configure, http_promote, http_restore, http_status
+from .subscription import subscription_set, valid as valid_end
 
 MAX_LOG_BYTES = 256 * 1024
 MAX_BACKUP_BYTES = 8 * 1024**3
@@ -105,6 +106,12 @@ def _session_status_params(params):
     if (not isinstance(params, dict) or set(params) != {"request_id"}
             or not isinstance(params["request_id"], str)
             or not re.fullmatch(r"[0-9a-f]{32}", params["request_id"])):
+        raise CommandError("invalid_params")
+    return params
+
+
+def _subscription_params(params):
+    if not isinstance(params, dict) or params.keys() != {"ends_on"} or not valid_end(params["ends_on"]):
         raise CommandError("invalid_params")
     return params
 
@@ -514,15 +521,15 @@ async def backup_restore(client, params):
     if params["mode"] == "full":
         folders = data.get("folders")
         addons = data.get("addons")
-        if not isinstance(folders, list) or not isinstance(addons, list):
+        if (not isinstance(folders, list) or not isinstance(addons, list)
+                or not all(isinstance(item, dict) and isinstance(item.get("slug"), str) for item in addons)):
             raise UpstreamError()
         own = await _own_slug(client)
         body["folders"] = [folder for folder in folders if not (
             isinstance(folder, str) and (folder == "addons/local" or folder.startswith("addons/local/")))]
         excluded = {"darak_agent", "local_darak_agent", own}
-        body["addons"] = [item for item in addons if not (
-            isinstance(item, str) and item in excluded
-            or isinstance(item, dict) and item.get("slug") in excluded)]
+        # The Supervisor describes each one, and takes back only slugs.
+        body["addons"] = [item["slug"] for item in addons if item["slug"] not in excluded]
     result = await client.post_json(f"/backups/{params['slug']}/restore/partial", body)
     try:
         return {"job_id": str(uuid.UUID(result["job_id"]))}
@@ -1552,7 +1559,7 @@ async def voice_check(client, params):
     def booleans(value, names):
         return {name: value[name] for name in names if isinstance(value, dict) and type(value.get(name)) is bool}
 
-    providers = booleans(body.get("stt_providers"), ("cohere", "azure", "deepgram", "google"))
+    providers = booleans(body.get("stt_providers"), ("google", "shihab"))
     fallback = body.get("ai_fallback")
     clean_fallback = {}
     if isinstance(fallback, dict):
@@ -1645,6 +1652,7 @@ COMMANDS.update({
     "ssh_close": Command("ssh_close", ssh_close),
     "session_start": Command("session_start", session_start, _session_start_params),
     "session_status": Command("session_status", session_status, _session_status_params),
+    "subscription_set": Command("subscription_set", subscription_set, _subscription_params),
 })
 COMMANDS["ha_ws"] = Command("ha_ws", ha_ws, _ha_ws_params)
 COMMANDS["ha_rest"] = Command("ha_rest", ha_rest, _ha_rest_params)

@@ -3,5 +3,5 @@ configuration:
     name: Enrollment bundle
     description: One-time code from Darak. It clears itself after the agent joins.
   support_sessions:
-    name: Support sessions
-    description: "allow: Darak technicians can open a time-limited session, and you are notified. ask: each session waits for your approval in the Darak support page. block: no support sessions."
+    name: Visits by Darak
+    description: "allow: Darak's staff can enter for a limited time, and you are told. ask: each visit waits for your answer. block: no visits. It is easier to change this on the Darak page in the sidebar."

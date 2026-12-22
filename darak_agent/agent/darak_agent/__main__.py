@@ -13,19 +13,21 @@ from pathlib import Path
 from aiohttp import web
 
 from .config import ConfigError, load_config
-from .enrollment import EnrollmentError, apply_bundle, load_state, parse_bundle
+from .enrollment import EnrollmentError, apply_bundle, load_state, parse_bundle, write_private_json
 from .forward import Forwarder, direct, via_socks5
 from .server import create_app
 from .supervisor import clear_enrollment_option, default_transport
 from .supervisor import SupervisorClient
 from .tech_sessions import ssh_close
-from .consent import disable_with_consent, drain_pushes, end_if_blocked, end_ssh_session, expire_pending, revoke_session
+from .consent import (disable_with_consent, drain_pushes, end_if_blocked, end_ssh_session, expire_pending,
+                      remove_leftovers, revoke_session)
 from .ingress import create_ingress_app
 from .tailscale import TailscaleManager
 from .tailscale import TailscaleError
 
 LOGGER = logging.getLogger("darak_agent.startup")
 INGRESS_PORT = 8098
+TIDY_EVERY = 20  # sweeps, which makes ten minutes
 SSH_SERVER_CLOSE_TIMEOUT = 5
 SHUTDOWN_TIMEOUT = 5
 
@@ -113,8 +115,10 @@ async def run(*, options_path="/data/options.json", state_path="/data/darak.json
             previous = _state_or_none(state_path)
             apply_bundle(bundle, state_path, now=now)
             auth_key = bundle.tailscale_auth_key
-            # A bundle for another control server (the move to Headscale) joins it as a new node.
-            reauth = previous is not None and previous.login_server != bundle.login_server
+            # A bundle for another home or control server (the move to Headscale) joins as a new node.
+            # The old one stays tied to the old key, and goes when that home is disconnected.
+            reauth = previous is not None and (
+                (previous.home_id, previous.login_server) != (bundle.home_id, bundle.login_server))
     state = _state_or_none(state_path)
     login_server = state.login_server if state is not None else None
 
@@ -188,6 +192,21 @@ async def run(*, options_path="/data/options.json", state_path="/data/darak.json
                                                                       server_factory=forward_server_factory)))
         def current_time():
             return (session_clock or (lambda: datetime.now(timezone.utc)))()
+        async def tidy():
+            try:
+                if await remove_leftovers(client):
+                    LOGGER.info('{"event": "technician_leftover_removed"}')
+            except Exception:
+                LOGGER.warning('{"event": "technician_leftover_check_failed"}')
+            # Once only, so that a Homeowner who takes the page out of the sidebar keeps it out.
+            shown = Path(tech_path).with_name("sidebar.json")
+            try:
+                if not shown.exists():
+                    await client.post_json("/addons/self/options", {"ingress_panel": True})
+                    write_private_json(shown, {"shown": True})
+            except Exception:
+                LOGGER.warning('{"event": "sidebar_entry_failed"}')
+
         async def sweep_sessions():
             try:
                 await expire_pending(client)
@@ -226,10 +245,15 @@ async def run(*, options_path="/data/options.json", state_path="/data/darak.json
                 LOGGER.warning('{"event": "technician_block_check_failed"}')
 
         async def sessions():
+            sweeps = 0
             while True:
                 await asyncio.sleep(session_interval)
                 await sweep_sessions()
+                sweeps += 1
+                if sweeps % TIDY_EVERY == 0:
+                    await tidy()
         await sweep_sessions()
+        await tidy()
         sweep = asyncio.create_task(sessions())
         runner = runner_factory(create_app(config, client=client,
                                            replay_path=Path(state_path).with_name("replay-cache.json")))

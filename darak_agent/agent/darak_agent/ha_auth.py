@@ -145,7 +145,7 @@ async def managed_user_update(client, params):
 
 async def managed_user_delete(client, params):
     target = await _target(client, params["user_id"])
-    await client.admin_ws([{"type": "config/auth/delete", "user_id": target["id"]}])
+    await _remove_user(client, target["id"])
     passwords = _managed_passwords(MANAGED_USERS_PATH)
     if passwords.pop(target["id"], None) is not None:
         write_private_json(MANAGED_USERS_PATH, passwords)
@@ -476,6 +476,12 @@ def _tech_users(users, user_id=None):
     return matches
 
 
+async def _remove_user(client, user_id):
+    """Home Assistant 2026.10 leaves the open pages of a deleted user their rights, so those are taken away first."""
+    await client.admin_ws([{"type": "config/auth/update", "user_id": user_id, "group_ids": [], "is_active": False}])
+    await client.admin_ws([{"type": "config/auth/delete", "user_id": user_id}])
+
+
 async def tech_user_disable(client, params=None):
     try:
         state = json.loads(client.tech_path.read_text())
@@ -485,7 +491,7 @@ async def tech_user_disable(client, params=None):
     listed, = await client.admin_ws([{"type": "config/auth/list"}])
     users = _tech_users(listed, user_id)
     for user in users:
-        await client.admin_ws([{"type": "config/auth/delete", "user_id": user["id"]}])
+        await _remove_user(client, user["id"])
     client.tech_path.unlink(missing_ok=True)
     return {"removed": bool(users)}
 
@@ -513,7 +519,7 @@ async def tech_user_enable(client, params):
         old_id = None
     old_users = _tech_users(listed, old_id)
     for old in old_users:
-        await client.admin_ws([{"type": "config/auth/delete", "user_id": old["id"]}])
+        await _remove_user(client, old["id"])
     response, = await client.admin_ws([{"type": "config/auth/create", "name": TECH_DISPLAY_NAME,
                                         # Keep False: remote-access sign-in shows HA the real public IP, so it refuses local_only; expiry sweep + shutdown revoke bound access.
                                         "group_ids": ["system-admin"], "local_only": False}])

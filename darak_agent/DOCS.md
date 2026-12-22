@@ -11,16 +11,28 @@ use.
 For troubleshooting, check the add-on logs for `enrollment_bundle_ignored`,
 `Could not clear enrollment option`, or `Invalid agent configuration`.
 
-## Support sessions
+## The Darak page
 
-Choose `allow` to start technician sessions with a Home Assistant notification,
-`ask` to approve each request in the Darak support page in the sidebar, or
-`block` to prevent support sessions; `block` also refuses remote configuration
-changes (write and revert), restarts and entity control. `block` stops
-technician sessions and those commands; Darak's cloud still manages household
-Home Assistant users, app sign-in, Alexa/MCP tokens, backup restore and updates,
-because those features need it. Home Assistant sends a notification when a
-session starts and ends, and pushes each notice to every phone with the Home
-Assistant app; tapping a pending request opens the Darak support page. Only a
-signed-in household member can approve a request; Darak accounts cannot approve
-it.
+Administrators of this Home find **Darak** in the Home Assistant sidebar. The
+page is in Arabic or English, whichever you use in Home Assistant. You can take
+it out of the sidebar like any other page; the add-on won't put it back.
+
+There you choose what happens when Darak's staff want to enter:
+
+- **Let them in and tell me:** the visit starts, and you get a notification.
+- **Ask me first:** each request waits ten minutes for your answer.
+- **Don't let them in:** no visits, and a visit in progress ends. This also
+  refuses changes to your configuration, restarts and control of devices.
+  Backups, updates and the services you use from Darak keep working.
+
+A visit ends by itself at its time limit, and you can end it earlier on the
+page. Home Assistant tells you, also on phones with its app, when a visit starts
+and ends. The page lists the last ten visits and says until when your
+subscription runs.
+
+Darak's own accounts can't let Darak in. If Darak made your account for you,
+you can refuse or end a visit with it. To let Darak in or change the choice, use
+an administrator account that you made yourself.
+
+The same choice is in the add-on's configuration as `support_sessions`:
+`allow`, `ask` or `block`.

@@ -21,6 +21,8 @@ WINDOW = timedelta(minutes=10)
 # One lock serializes every consent state change (hub commands, sweep, ingress).
 _STATE_LOCK = asyncio.Lock()
 _STATES = {"pending", "active", "ended", "declined", "expired", "cancelled"}
+MODES = ("allow", "ask", "block")
+KEPT_VISITS = 10
 _PUSH_TASKS = set()
 _PUSH_LOCK = None
 _PUSH_LOOP = None
@@ -63,6 +65,40 @@ def _valid_time(value):
 
 def _save(client, record):
     write_private_json(_path(client), record)
+    try:
+        _remember(client, record)
+    except (OSError, ValueError, TypeError):
+        LOGGER.warning('{"event": "support_history_failed"}')
+
+
+def _history_path(client):
+    return _path(client).with_name("visits.json")
+
+
+def recent_visits(client):
+    """The newest visits and requests, for the Homeowner."""
+    try:
+        visits = json.loads(_history_path(client).read_text())
+        return [visit for visit in visits if isinstance(visit, dict)] if isinstance(visits, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _remember(client, record):
+    visits = recent_visits(client)
+    known = next((visit for visit in visits if visit.get("request_id") == record.get("request_id")), {})
+    state = record.get("state")
+    entry = {"request_id": record.get("request_id"), "state": state, "asked_at": record.get("created_at"),
+             # The record keeps one time: when it began, and later when it ended.
+             "started_at": known.get("started_at") or (record.get("resolved_at") if state == "active" else None),
+             "ended_at": record.get("resolved_at") if state not in {"pending", "active"} else None}
+    others = [visit for visit in visits if visit.get("request_id") != entry["request_id"]]
+    for visit in others:
+        # There is one visit at a time, so an older one that never got its ending is over by now.
+        if visit.get("state") in {"pending", "active"}:
+            visit["state"] = "ended" if visit["state"] == "active" else "cancelled"
+            visit["ended_at"] = entry["asked_at"]
+    write_private_json(_history_path(client), [entry, *others][:KEPT_VISITS])
 
 
 def _drop_secrets(record):
@@ -80,11 +116,22 @@ async def session_mode(client):
         data = await client.get_json("/addons/self/info")
         options = data.get("options") if isinstance(data, dict) else None
         mode = options.get("support_sessions", "allow") if isinstance(options, dict) else None
-        if mode not in {"allow", "ask", "block"}:
+        if mode not in MODES:
             raise ValueError
         return mode
     except Exception:
         raise CommandError("upstream_unavailable") from None
+
+
+async def set_mode(client, mode):
+    """The Homeowner's choice, kept in the add-on's own settings. Blocking also ends what is going on."""
+    async with _STATE_LOCK:
+        info = await client.get_json("/addons/self/info")
+        options = info.get("options") if isinstance(info, dict) else None
+        if not isinstance(options, dict):
+            raise ValueError
+        await client.post_json("/addons/self/options", {"options": {**options, "support_sessions": mode}})
+    await end_if_blocked(client)
 
 
 async def _notification(client, kind, *, minutes=None, ssh=False):
@@ -266,6 +313,14 @@ async def end_ssh_session(client):
     return result
 
 
+async def remove_leftovers(client):
+    """A technician login without a visit: a restored backup brought it back, or it could not be removed when the visit ended."""
+    async with _STATE_LOCK:
+        if Path(client.tech_path).exists() and (_read(client) or {}).get("state") == "active":
+            return False
+        return (await tech_user_disable(client))["removed"]
+
+
 async def end_if_blocked(client):
     """Called by the sweep: the customer switched to block, so end whatever is live."""
     record = _read(client)
@@ -330,7 +385,7 @@ async def _session_start_locked(client, params):
               "end_token": secrets.token_urlsafe(32), "expires_at": result["expires_at"],
               "user": result["user"], "resolved_at": _iso(_now(client))}
     _save(client, record)
-    return {"state": "active", **result}
+    return {"state": "active", "request_id": record["request_id"], **result}
 
 
 async def session_status(client, params):
