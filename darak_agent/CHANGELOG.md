@@ -1,5 +1,68 @@
 # Changelog
 
+## 0.1.67
+You can now connect your Home to Darak yourself. Open the Darak page in the sidebar and type the Link Code that Darak gave you. Until then, the add-on only shows that page.
+
+Installs and updates are faster: your Home Assistant downloads Darak ready-made instead of building it.
+
+## 0.1.66
+Darak is back in the sidebar for administrators. There you see Darak's visits and answer them, choose whether Darak may enter, and see when your subscription ends.
+
+Darak now suggests automations for your Home. Add or Dismiss each one, on the Darak page or in the notification. A dismissed idea stays on the page, so you can still add it. You can turn suggestions off on the page.
+
+Tapping a notification from Darak opens the Darak page.
+
+## 0.1.65
+Darak now reaches Home Assistant's Supervisor in the way its newer versions ask for. Nothing changes in how your Home works.
+
+## 0.1.64
+Darak has a new voice. Once Darak has turned it on for your Home, the assistant in the Home Assistant app understands Arabic and English and can control everything in the Home. It is set up by itself and becomes the preferred assistant. You can choose another one at any time, and Darak leaves your choice alone.
+
+## 0.1.63
+Signing in from away for the first time no longer fails with "Unable to connect to Home Assistant".
+
+The message about a visit now says where to find its buttons: swipe down from the top of your phone's screen.
+
+## 0.1.62
+You now answer Darak in the notification itself. When Darak's staff ask to enter, the phones of this Home's administrators show Allow and Decline. While a visit is going on, they show End visit. Other phones get the message without buttons.
+
+The Darak page is gone from the sidebar, together with its list of visits. Whether Darak may enter, must ask, or is kept out is still your choice, in the add-on's configuration.
+
+An account that Darak made for you can decline or end a visit, but can't let Darak in.
+
+Darak now reminds you 30 days and 7 days before your subscription ends, and on the day itself.
+
+## 0.1.61
+Darak can now tell how a support visit ended when it began without a question, so its record of each visit is complete.
+
+The support page is now the Darak page in the sidebar. It speaks Arabic or English, whichever you use in Home Assistant. You choose there whether Darak may enter, must ask, or is kept out, and it works at once. It also lists recent visits. Only administrators of the home can open it.
+
+An account that Darak made for you can refuse or end a visit on that page, but can't let Darak in.
+
+When a visit ends, pages that the technician left open lose their rights at once. Before this, with Home Assistant 2026.10 and older, such a page could keep them until it was closed. A technician login that a restored backup brings back is now removed too. The same holds for a household account that is removed through Darak: its open pages lose their rights at once.
+
+Darak can now restore a backup that holds add-ons. Before this, Home Assistant refused it and nothing was restored.
+
+The Darak page shows until when your Darak subscription runs, once Darak has recorded it.
+
+## 0.1.60
+A hub that is given the bundle of another home now joins as that home at once. Before this it could keep its old place on the network, and lose it when the old home was removed.
+
+## 0.1.59
+The voice check reports only the speech recognition providers Darak still uses: Google and Shihab.
+
+## 0.1.58
+The voice check now reports whether Shihab speech recognition is available, so Darak can switch a home to Shihab.
+
+## 0.1.57
+Remote access now works on newly set up homes: the add-on trusts the address range Home Assistant actually sees its connections from. Before this, a new home answered every remote request with "400 Bad Request".
+
+## 0.1.56
+Remote access now turns on with Home Assistant 2026.11 and later, which store the add-on's trusted address in a new form; a failed earlier attempt no longer blocks a retry.
+
+## 0.1.55
+The add-on can join Darak's own tailnet server (tailnet.darak.ps) when its enrollment bundle names one; older bundles keep working as before.
+
 ## 0.1.54
 Darak now checks every automation against your Home Assistant before adding it, so it can't add one that would fail.
 
