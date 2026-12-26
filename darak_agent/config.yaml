@@ -1,5 +1,5 @@
 name: Darak Agent
-version: "0.1.61"
+version: "0.1.67"
 slug: darak_agent
 description: Secure remote management by Darak
 url: https://darak.ps
@@ -34,3 +34,4 @@ options:
 schema:
   enrollment_bundle: "password?"
   support_sessions: "list(allow|ask|block)"
+image: "ghcr.io/darak-ps/{arch}-darak-agent"

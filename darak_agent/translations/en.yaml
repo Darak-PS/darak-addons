@@ -1,7 +1,7 @@
 configuration:
   enrollment_bundle:
     name: Enrollment bundle
-    description: One-time code from Darak. It clears itself after the agent joins.
+    description: "For Darak staff. To connect your Home yourself, leave this empty and type your Link Code on the Darak page in the sidebar."
   support_sessions:
     name: Visits by Darak
     description: "allow: Darak's staff can enter for a limited time, and you are told. ask: each visit waits for your answer. block: no visits. It is easier to change this on the Darak page in the sidebar."
